@@ -220,6 +220,38 @@ function Segments() {
   )
 }
 
+/* Jaipur Club Foot: what "editing without coding" means */
+export function AdminDemo() {
+  const [draft, setDraft] = useState({ title: 'Volunteer day this Saturday', text: 'Join us at 10 am. No experience needed.', banner: true })
+  const [live, setLive] = useState(draft)
+  const changed = JSON.stringify(draft) !== JSON.stringify(live)
+  const edit = (k) => (e) => setDraft({ ...draft, [k]: k === 'banner' ? e.target.checked : e.target.value })
+  return (
+    <div className="toy">
+      <h3>Edit a website without code</h3>
+      <div className="split">
+        <div className="admin">
+          <h4>Admin portal</h4>
+          <label htmlFor="a-title">Heading<input id="a-title" type="text" maxLength="60" value={draft.title} onChange={edit('title')} /></label>
+          <label htmlFor="a-text">Message<textarea id="a-text" rows="3" maxLength="160" value={draft.text} onChange={edit('text')} /></label>
+          <label className="check" htmlFor="a-banner"><input id="a-banner" type="checkbox" checked={draft.banner} onChange={edit('banner')} /> Show it on the website</label>
+          <button className="btn main" disabled={!changed} onClick={() => setLive(draft)}>Publish</button>
+        </div>
+        <div>
+          <h4>Live website</h4>
+          <div className="site">
+            <div className="site-bar"><i /><i /><i /></div>
+            {live.banner && <div className="site-news"><b>{live.title}</b><p>{live.text}</p></div>}
+            <div className="site-fill"><i /><i /><i /></div>
+          </div>
+        </div>
+      </div>
+      <p className="status" role="status">{changed ? 'You have changes that are not live yet.' : 'The website is up to date.'}</p>
+      <p className="hint">A small example with made-up content, not the real portal.</p>
+    </div>
+  )
+}
+
 export const toys = {
   'api-security': Security, 'info-social': Pipeline, 'bond-engine': Bond,
   'document-summary': Summary, collabflow: Kanban, 'rfm-segmentation': Segments,

@@ -32,8 +32,8 @@ async function script({ say, wait, press, type, launch, reveal, aside, home }) {
   await aside('terminal')
   await wait(2800)
 
-  await launch('resume')
-  await say('Two internships, and everything else, in one place.', 2600)
+  await launch('experience')
+  await say('At Jaipur Club Foot I built an admin portal, so the team edits their site without code.', 3200)
   await launch('contact')
   await say("That's the tour. The computer is yours now.", 2600)
   await home()
