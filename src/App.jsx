@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { apps } from './apps.jsx'
 import { Icon } from './icons.jsx'
+import Tour from './Tour.jsx'
 import Wallpaper from './Wallpaper.jsx'
 import Window from './Window.jsx'
 
-const WALLS = ['orange', 'yellow', 'blue', 'pink']
+const WALLS = ['steel', 'night', 'blue', 'orange']
 const find = (id) => apps.find((a) => a.id === id)
 const fromHash = () => find(location.hash.slice(2))?.id
 
@@ -12,11 +13,13 @@ const fromHash = () => find(location.hash.slice(2))?.id
 const wide = () => innerWidth >= 1000
 function spawnFeatured() {
   const x = 256, gap = 20, w = Math.floor((innerWidth - x - gap - 28) / 2)
-  const h = Math.max(300, innerHeight - 56 - 24 - Math.min(innerWidth * 0.12, innerHeight * 0.24) - 58)
+  const h = Math.max(300, innerHeight - 64 - 24 - Math.min(innerWidth * 0.12, innerHeight * 0.23) - 64)
   return apps.filter((a) => a.featured).map((a, i) => ({ id: a.id, x: x + i * (w + gap), y: 24, w, h, max: false, min: false })).reverse()
 }
 function spawn(id, n) {
-  const a = find(id), W = innerWidth, H = innerHeight - 56
+  const star = wide() && spawnFeatured().find((w) => w.id === id)
+  if (star) return star
+  const a = find(id), W = innerWidth, H = innerHeight - 64
   const w = Math.min(a.w, W - 24), h = Math.min(a.h, H - 24)
   const at = { x: Math.round((W - w) / 2 + (n % 5) * 34 - 90), y: Math.round((H - h) / 2 + (n % 5) * 26 - 40) }
   return { id, w, h, x: Math.max(12, Math.min(at.x, W - w - 12)), y: Math.max(12, Math.min(at.y, H - h - 12)), max: false, min: false }
@@ -54,10 +57,13 @@ export default function App() {
   const [wins, dispatch] = useReducer(reducer, null, boot)
   const [menu, setMenu] = useState(false)
   const [wall, setWall] = useState(() => { try { const w = localStorage.getItem('wall'); return WALLS.includes(w) ? w : WALLS[0] } catch { return WALLS[0] } })
-  const bar = useRef(null)
+  const bar = useRef(null), tour = useRef(null)
+  const [invite] = useState(() => !fromHash())
+  const clear = useCallback(() => dispatch({ type: 'closeAll' }), [])
   const open = useCallback((id, arg) => { setMenu(false); dispatch({ type: 'open', id, arg }) }, [])
 
-  useEffect(() => {
+  // Before other effects, so the wallpaper reads the new colours.
+  useLayoutEffect(() => {
     document.documentElement.dataset.wall = wall
     try { localStorage.setItem('wall', wall) } catch { /* Private mode: the choice lasts for this visit. */ }
   }, [wall])
@@ -87,10 +93,10 @@ export default function App() {
   return (
     <>
       <main className="desktop">
-        <Wallpaper />
+        <Wallpaper wall={wall} />
         <nav className="icons" aria-label="Apps">
-          {apps.filter((a) => a.featured).map((a) => <button className="star" key={a.id} onClick={() => open(a.id)}><Icon name={a.id} /><span>{a.name}</span></button>)}
-          {apps.filter((a) => !a.featured && !a.inFolder).map((a) => <button key={a.id} onClick={() => open(a.id)}><Icon name={a.id} /><span>{a.label ?? a.name}</span></button>)}
+          {apps.filter((a) => a.featured).map((a) => <button className="star" key={a.id} data-app={a.id} onClick={() => open(a.id)}><Icon name={a.id} /><span>{a.name}</span></button>)}
+          {apps.filter((a) => !a.featured && !a.inFolder).map((a) => <button key={a.id} data-app={a.id} onClick={() => open(a.id)}><Icon name={a.id} /><span>{a.label ?? a.name}</span></button>)}
         </nav>
         {stable.map((a) => {
           const z = wins.findIndex((w) => w.id === a.id)
@@ -103,6 +109,7 @@ export default function App() {
       </main>
       <footer className="taskbar" ref={bar}>
         <button className="start" aria-expanded={menu} onClick={() => setMenu(!menu)}>Menu</button>
+        <button className="tour" onClick={() => { setMenu(false); tour.current.start() }}>Tour</button>
         {menu && (
           <div className="menu">
             {apps.filter((a) => !a.inFolder).map((a) => <button key={a.id} onClick={() => open(a.id)}><Icon name={a.id} />{a.name}</button>)}
@@ -115,6 +122,7 @@ export default function App() {
         ))}</div>
         <Clock />
       </footer>
+      <Tour ref={tour} invite={invite} clear={clear} />
     </>
   )
 }
