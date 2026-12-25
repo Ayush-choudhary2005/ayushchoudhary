@@ -1,6 +1,7 @@
 // 48-unit icons: ink outline, flat fills, one highlight in the accent colour.
 const I = {
   about: <><path className="w" d="M9 5h22l8 8v30H9z" /><path className="a" d="M31 5v8h8z" /><path d="M15 21h18M15 28h18M15 35h11" /></>,
+  experience: <><path className="a" d="M4 10h15l5 6h20v25H4z" /><path className="w" d="M4 21h40v20H4z" /><path d="M24 25l2 4 4 .5-3 3 .8 4.500-3.800-2-3.800 2 .8-4.500-3-3 4-.5z" /></>,
   resume: <><path className="a" d="M4 14h40v27H4z" /><path className="w" d="M4 14h40v13H4z" /><path d="M17 14V7h14v7M20 24h8v7h-8z" className="w" /></>,
   projects: <><path className="a" d="M4 10h15l5 6h20v25H4z" /><path className="w" d="M4 21h40v20H4z" /></>,
   readmes: <><path className="w" d="M9 4h22l8 8v32H9z" /><path className="a" d="M31 4v8h8z" /><path d="M16 33V21l5 6 5-6v12M33 21v12M30 30l3 3 3-3" /></>,

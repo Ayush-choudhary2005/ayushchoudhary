@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { honours, jobs, links, projects, repoOf, skills } from './data.js'
 import { Icon } from './icons.jsx'
-import { toys } from './toys.jsx'
+import { AdminDemo, toys } from './toys.jsx'
 
 const Markdown = lazy(() => import('./Markdown.jsx'))
 
@@ -15,6 +15,7 @@ function Detail({ d, open }) {
       {d.open && <button className="btn" onClick={() => open(d.open)}>Open {projects.find((p) => p.id === d.open).name}</button>}
       {d.steps && <ol className="steps">{d.steps.map(([t, x]) => <li key={t}><b>{t}</b><span>{x}</span></li>)}</ol>}
       {d.points && <ul className="points">{d.points.map((x) => <li key={x}>{x}</li>)}</ul>}
+      {d.demo && <AdminDemo />}
       {d.table && <table><thead><tr>{d.table[0].map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{d.table.slice(1).map((r) => <tr key={r[0]}>{r.map((c) => <td key={c}>{c}</td>)}</tr>)}</tbody></table>}
     </section>
   )
@@ -76,6 +77,26 @@ function Resume({ open }) {
       <h3>Skills</h3>
       <dl className="skills">{skills.map(([k, l]) => <div key={k}><dt>{k}</dt><dd>{l.join(', ')}</dd></div>)}</dl>
     </>
+  )
+}
+
+function Experience({ open }) {
+  const [id, setId] = useState(jobs[0].id)
+  const pane = useRef(null)
+  const job = jobs.find((j) => j.id === id)
+  useEffect(() => { pane.current.scrollTop = 0 }, [id])
+  return (
+    <div className="reader">
+      <nav aria-label="Internships">{jobs.map((j) => (
+        <button key={j.id} aria-current={j.id === id ? 'true' : undefined} onClick={() => setId(j.id)}><Icon name="experience" /><span>{j.org}</span></button>
+      ))}</nav>
+      <div className="paper job" ref={pane} tabIndex="0" role="region" aria-label={job.org}>
+        <div><h3>{job.role}, {job.org}</h3><p className="when">{job.when}</p></div>
+        <p className="lead">{job.about}</p>
+        {job.sites && <div className="row">{job.sites.map(([n, u]) => <Out key={u} className="btn" href={u}>{n}</Out>)}</div>}
+        {job.details.map((d) => <Detail key={d.title} d={d} open={open} />)}
+      </div>
+    </div>
   )
 }
 
@@ -228,6 +249,7 @@ function Terminal({ open, close, setWall, walls }) {
 
 export const apps = [
   { id: 'about', name: 'About me', w: 510, h: 370, View: About },
+  { id: 'experience', name: 'Experience', w: 860, h: 600, View: Experience },
   { id: 'resume', name: 'Resume', w: 660, h: 580, View: Resume },
   ...projects.map((p) => ({ id: p.id, name: p.name, label: p.label, featured: p.featured, inFolder: !p.featured, w: 680, h: 600, View: ({ open }) => <Project project={p} open={open} /> })),
   { id: 'projects', name: 'All projects', w: 720, h: 580, View: AllProjects },

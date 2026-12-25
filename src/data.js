@@ -139,15 +139,37 @@ export const projects = [
 
 export const jobs = [
   {
-    role: 'Web Developer Intern', org: 'Jaipur Club Foot', when: 'May to July 2026',
+    id: 'jcf', role: 'Web Developer Intern', org: 'Jaipur Club Foot', when: 'May to July 2026',
+    about: "I looked after the organisation's web presence, from the code to the hosting, and gave the team a way to edit the site without coding.",
+    sites: [['jaipurclubfoot.com', 'https://jaipurclubfoot.com'], ['harlalsinghmali.in', 'https://harlalsinghmali.in']],
+    details: [
+      { title: 'An admin portal, so nobody has to code', text: 'I built an admin portal for the website. The team can change its content themselves, without opening a code editor or waiting for a developer.', demo: true },
+      { title: 'Running the hosting', text: "I managed the website's hosting through cPanel, so I was responsible for the live site as well as the code." },
+      { title: 'Rebuilding the main website', points: [
+        'Led the full-stack revamp of jaipurclubfoot.com.',
+        'Moved volunteer and organisation records from paper to a secure database.',
+        'Improved frontend performance and user experience.',
+      ] },
+      { title: 'Two more portals', text: 'Alongside the main site, I managed two other portals for the startup.' },
+      { title: "The Director's portfolio", text: 'I designed and deployed harlalsinghmali.in, a site for their research publications and patents.' },
+    ],
     points: [
       ['Led the full-stack revamp of ', ['jaipurclubfoot.com', 'https://jaipurclubfoot.com'], ', moving volunteer and organisation records from paper to a secure database.'],
       ['Designed and deployed ', ['harlalsinghmali.in', 'https://harlalsinghmali.in'], ", a portfolio of the Director's research publications and patents."],
+      ['Built an admin portal so the team can edit the website without coding.'],
+      ['Managed the hosting through cPanel, along with two other portals.'],
       ['Improved frontend performance and user experience.'],
     ],
   },
   {
-    role: 'Creative & Operations Intern', org: 'Truviz', when: 'January to June 2025',
+    id: 'truviz', role: 'Creative & Operations Intern', org: 'Truviz', when: 'January to June 2025',
+    about: 'I made digital assets for corporate clients and helped keep several projects moving at once.',
+    details: [
+      { title: 'What I did', points: [
+        'Delivered every asset on time, across projects running side by side.',
+        'Coordinated stakeholders in a fast-moving agency.',
+      ] },
+    ],
     points: [
       ['Delivered digital assets for corporate clients, every one on time, across projects running side by side.'],
       ['Coordinated stakeholders in a fast-moving agency.'],
