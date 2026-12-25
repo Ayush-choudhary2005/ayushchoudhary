@@ -1,103 +1,112 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Border } from './art.jsx'
-import Haveli from './Haveli.jsx'
-import Room from './Room.jsx'
-import Train from './Train.jsx'
-import { honours, jobs, links, projects, skills } from './data.js'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { apps } from './apps.jsx'
+import { Icon } from './icons.jsx'
+import Wallpaper from './Wallpaper.jsx'
+import Window from './Window.jsx'
 
-const fromHash = () => projects.find((p) => `#/${p.id}` === window.location.hash) ?? null
+const WALLS = ['orange', 'yellow', 'blue', 'pink']
+const find = (id) => apps.find((a) => a.id === id)
+const fromHash = () => find(location.hash.slice(2))?.id
+
+function spawn(id, n) {
+  const a = find(id), W = innerWidth, H = innerHeight - 56
+  const w = Math.min(a.w, W - 24), h = Math.min(a.h, H - 24)
+  const at = id === 'about' ? { x: W - w - 28, y: 24 } : { x: Math.round((W - w) / 2 + (n % 5) * 34 - 90), y: Math.round((H - h) / 2 + (n % 5) * 26 - 40) }
+  return { id, w, h, x: Math.max(12, Math.min(at.x, W - w - 12)), y: Math.max(12, Math.min(at.y, H - h - 12)), max: false, min: false }
+}
+
+// wins is in stacking order: the last one is on top.
+function reducer(wins, { type, id, to }) {
+  const win = wins.find((w) => w.id === id)
+  const rest = wins.filter((w) => w.id !== id)
+  switch (type) {
+    case 'open': return [...rest, win ? { ...win, min: false } : spawn(id, wins.length)]
+    case 'focus': return win ? [...rest, win] : wins
+    case 'close': return rest
+    case 'closeAll': return []
+    case 'min': return [{ ...win, min: true }, ...rest]
+    case 'max': return [...rest, { ...win, max: !win.max }]
+    case 'set': return wins.map((w) => (w.id === id ? { ...w, ...to } : w))
+    default: return wins
+  }
+}
+function boot() {
+  const id = fromHash()
+  if (id) return [spawn(id, 0)]
+  return innerWidth >= 720 ? [spawn('about', 0)] : []
+}
+
+const clock = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
+function Clock() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => { const t = setInterval(() => setNow(new Date()), 10000); return () => clearInterval(t) }, [])
+  return <time className="clock" title="Time in Sikar, India">{clock.format(now)}<span> in Sikar</span></time>
+}
 
 export default function App() {
-  const [room, setRoom] = useState(fromHash)
-  const [origin, setOrigin] = useState({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
-  const opener = useRef(null)
+  const [wins, dispatch] = useReducer(reducer, null, boot)
+  const [menu, setMenu] = useState(false)
+  const [wall, setWall] = useState(() => { try { const w = localStorage.getItem('wall'); return WALLS.includes(w) ? w : WALLS[0] } catch { return WALLS[0] } })
+  const bar = useRef(null)
+  const open = useCallback((id) => { setMenu(false); dispatch({ type: 'open', id }) }, [])
 
   useEffect(() => {
-    const sync = () => setRoom(fromHash())
-    window.addEventListener('hashchange', sync)
-    window.addEventListener('popstate', sync)
-    return () => {
-      window.removeEventListener('hashchange', sync)
-      window.removeEventListener('popstate', sync)
-    }
-  }, [])
+    document.documentElement.dataset.wall = wall
+    try { localStorage.setItem('wall', wall) } catch { /* Private mode: the choice lasts for this visit. */ }
+  }, [wall])
 
-  const onOpen = useCallback((e) => {
-    const b = e.currentTarget.getBoundingClientRect()
-    setOrigin({ x: b.left + b.width / 2, y: b.top + b.height / 2 })
-    opener.current = e.currentTarget
-  }, [])
-  const onClose = useCallback(() => {
-    window.history.pushState(null, '', window.location.pathname + window.location.search)
-    setRoom(null)
-    requestAnimationFrame(() => opener.current?.focus({ preventScroll: true }))
-  }, [])
+  // The address always names the top window, so any app can be shared as a link.
+  const top = wins.findLast((w) => !w.min)?.id
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    history.replaceState(null, '', top ? `#/${top}` : location.pathname + location.search)
+  }, [top])
+  useEffect(() => {
+    const go = () => { const id = fromHash(); if (id) open(id) }
+    addEventListener('hashchange', go)
+    return () => removeEventListener('hashchange', go)
+  }, [open])
+  useEffect(() => {
+    if (!menu) return
+    const away = (e) => { if (!bar.current.contains(e.target)) setMenu(false) }
+    const esc = (e) => { if (e.key === 'Escape') { setMenu(false); bar.current.querySelector('.start').focus() } }
+    addEventListener('pointerdown', away); addEventListener('keydown', esc)
+    return () => { removeEventListener('pointerdown', away); removeEventListener('keydown', esc) }
+  }, [menu])
 
+  // Keep DOM order fixed while stacking changes, so inputs and iframes keep their state.
+  const stable = apps.filter((a) => wins.some((w) => w.id === a.id))
   return (
     <>
-      <nav className="top" aria-label="Main">
-        <a href="#work">Work</a><a href="#experience">Experience</a><a href="#github">GitHub</a><a href="#contact">Contact</a>
-      </nav>
-      <main>
-        <Haveli onOpen={onOpen} />
-
-        <section className="band about" id="about">
-          <div className="wrap">
-            <h2>Why a painted house?</h2>
-            <div>
-              <p className="lead">I'm from Sikar, in Shekhawati, where merchants had their havelis painted inside and out with gods, elephants, trains and motor cars. This one is mine.</p>
-              <p>I'm studying computer science at VIT-AP University, graduating in 2027, with a CGPA of 8.41 out of 10 as of my sixth semester.</p>
-            </div>
-          </div>
-        </section>
-
-        <section className="band ledger-band" id="experience">
-          <div className="ledger">
-            <div className="page">
-              <h2>Experience</h2>
-              {jobs.map((j) => (
-                <article key={j.org}>
-                  <h3>{j.role}, {j.org}</h3>
-                  <p className="when">{j.when}</p>
-                  <ul>{j.points.map((parts, i) => (
-                    <li key={i}>{parts.map((t) => (Array.isArray(t)
-                      ? <a key={t[1]} href={t[1]} target="_blank" rel="noreferrer">{t[0]}</a> : t))}</li>
-                  ))}</ul>
-                </article>
-              ))}
-            </div>
-            <div className="page">
-              <h2>Also on the books</h2>
-              <dl>{honours.map(([n, text]) => <div key={n}><dt>{n}</dt><dd>{text}</dd></div>)}</dl>
-            </div>
-          </div>
-        </section>
-
-        <section className="band skills" aria-labelledby="skills-title">
-          <div className="wrap">
-            <h2 id="skills-title">What I work with</h2>
-            <div className="arches">{skills.map(([k, list]) => (
-              <div className="niche" key={k}><h3>{k}</h3><ul>{list.map((s) => <li key={s}>{s}</li>)}</ul></div>
-            ))}</div>
-          </div>
-        </section>
-
-        <Train />
+      <main className="desktop">
+        <Wallpaper />
+        <nav className="icons" aria-label="Apps">
+          {apps.map((a) => <button key={a.id} onClick={() => open(a.id)}><Icon name={a.id} /><span>{a.label ?? a.name}</span></button>)}
+        </nav>
+        {stable.map((a) => {
+          const z = wins.findIndex((w) => w.id === a.id)
+          return (
+            <Window key={a.id} app={a} win={wins[z]} z={z + 2} active={a.id === top} dispatch={dispatch}>
+              <a.View open={open} close={() => dispatch({ type: 'close', id: a.id })} setWall={setWall} walls={WALLS} />
+            </Window>
+          )
+        })}
       </main>
-
-      <footer id="contact">
-        <Border tile="diamonds" a="#eda52f" b="#6d1424" />
-        <div className="band"><div className="wrap">
-          <h2>The door is open</h2>
-          <p><a className="mail" href={`mailto:${links.email}`}>{links.email}</a></p>
-          <div className="actions">
-            <a className="btn" href={links.github} target="_blank" rel="noreferrer">GitHub</a>
-            <a className="btn" href={links.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
-            {links.resume && <a className="btn" href={links.resume}>Resume (PDF)</a>}
+      <footer className="taskbar" ref={bar}>
+        <button className="start" aria-expanded={menu} onClick={() => setMenu(!menu)}>Menu</button>
+        {menu && (
+          <div className="menu">
+            {apps.map((a) => <button key={a.id} onClick={() => open(a.id)}><Icon name={a.id} />{a.name}</button>)}
+            <fieldset><legend>Wallpaper</legend>{WALLS.map((w) => <button key={w} className={`swatch ${w}`} aria-label={w} aria-pressed={w === wall} onClick={() => setWall(w)} />)}</fieldset>
+            {wins.length > 0 && <button className="close-all" onClick={() => { dispatch({ type: 'closeAll' }); setMenu(false) }}>Close all windows</button>}
           </div>
-        </div></div>
+        )}
+        <div className="tasks">{stable.map((a) => (
+          <button key={a.id} aria-pressed={a.id === top} aria-label={a.name} title={a.name} onClick={() => dispatch({ type: a.id === top ? 'min' : 'open', id: a.id })}><Icon name={a.id} /><span>{a.label ?? a.name}</span></button>
+        ))}</div>
+        <Clock />
       </footer>
-      {room && <Room project={room} origin={origin} onClose={onClose} />}
     </>
   )
 }

@@ -1,7 +1,6 @@
 import { createRoot } from 'react-dom/client'
-import '@fontsource/yatra-one/latin-400.css'
-import '@fontsource/mukta/latin-400.css'
-import '@fontsource/mukta/latin-700.css'
+import '@fontsource-variable/archivo/wdth.css'
+import '@fontsource/ibm-plex-mono/latin-400.css'
 import './style.css'
 import App from './App.jsx'
 
