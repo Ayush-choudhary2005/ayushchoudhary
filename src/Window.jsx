@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Icon } from './icons.jsx'
 
-const BAR = 56 // taskbar height
+const BAR = 64 // taskbar height
 export default function Window({ app, win, z, active, dispatch, children }) {
   const ref = useRef(null)
   useEffect(() => { if (active && !win.min) ref.current.contains(document.activeElement) || (ref.current.querySelector('#term-in') ?? ref.current).focus({ preventScroll: true }) }, [active, win.min])

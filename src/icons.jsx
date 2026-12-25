@@ -1,4 +1,4 @@
-// 48-unit icons: thick ink outline, flat fills, one highlight colour from the wallpaper.
+// 48-unit icons: ink outline, flat fills, one highlight in the accent colour.
 const I = {
   about: <><path className="w" d="M9 5h22l8 8v30H9z" /><path className="a" d="M31 5v8h8z" /><path d="M15 21h18M15 28h18M15 35h11" /></>,
   resume: <><path className="a" d="M4 14h40v27H4z" /><path className="w" d="M4 14h40v13H4z" /><path d="M17 14V7h14v7M20 24h8v7h-8z" className="w" /></>,

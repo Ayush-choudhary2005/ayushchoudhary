@@ -171,7 +171,7 @@ readme <app>     read its README
 whoami           who is this
 skills           what I work with
 contact          how to reach me
-wallpaper <c>    orange, yellow, blue or pink
+wallpaper <c>    steel, night, blue or orange
 clear            clear the screen
 exit             close the terminal`
 function Terminal({ open, close, setWall, walls }) {

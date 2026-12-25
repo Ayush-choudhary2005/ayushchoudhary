@@ -17,6 +17,8 @@ npm run build
 - `src/apps.jsx`: what each window shows, and the terminal commands.
 - `src/toys.jsx`: the interactive part of each project.
 - `src/icons.jsx`: the icons.
+- `src/Tour.jsx`: the guided tour. Edit the lines and steps in `script` at the top.
+- `src/Wallpaper.jsx`: the dot-matrix name.
 - `api/github.js`: the recent-repositories API, cached for 30 minutes on Vercel.
 - `api/readme.js`: each project's README from GitHub, cached for an hour. New projects in `src/data.js` are included automatically.
 
