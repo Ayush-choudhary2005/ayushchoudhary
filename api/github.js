@@ -1,7 +1,7 @@
 // Vercel serverless function: recent public GitHub work, cached at the edge.
 // Uses plain Node req/res so the Vite dev server can run the same file.
 const USER = 'Ayush-choudhary2005'
-const LIMIT = 6
+const LIMIT = 10
 const CACHE = 'public, s-maxage=1800, stale-while-revalidate=86400'
 
 // Spares GitHub's hourly limit in local dev and on warm functions.

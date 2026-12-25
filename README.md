@@ -18,6 +18,7 @@ npm run build
 - `src/toys.jsx`: the interactive part of each project.
 - `src/icons.jsx`: the icons.
 - `api/github.js`: the recent-repositories API, cached for 30 minutes on Vercel.
+- `api/readme.js`: each project's README from GitHub, cached for an hour. New projects in `src/data.js` are included automatically.
 
 To add a resume download, save a version without your phone number as `public/resume.pdf` and set `resume: '/resume.pdf'` in `src/data.js`.
 
