@@ -2,6 +2,11 @@
 // Uses plain Node req/res so the Vite dev server can run the same file.
 const USER = 'Ayush-choudhary2005'
 const LIMIT = 6
+const CACHE = 'public, s-maxage=1800, stale-while-revalidate=86400'
+
+// Spares GitHub's hourly limit in local dev and on warm functions.
+const KEEP_MS = 5 * 60 * 1000
+let kept = { at: -Infinity, body: null }
 
 async function gh(path) {
   const headers = {
@@ -38,6 +43,7 @@ export default async function handler(req, res) {
     res.setHeader('Allow', 'GET')
     return send(405, 'no-store', { error: 'Method not allowed' })
   }
+  if (Date.now() - kept.at < KEEP_MS) return send(200, CACHE, kept.body)
   try {
     const all = await gh(`/users/${USER}/repos?per_page=100&sort=pushed`)
     const recent = all.filter((r) => !r.fork && !r.archived && r.size > 0).slice(0, LIMIT)
@@ -50,7 +56,8 @@ export default async function handler(req, res) {
         commit: await lastCommit(r.name),
       })),
     )
-    send(200, 'public, s-maxage=1800, stale-while-revalidate=86400', { repos })
+    kept = { at: Date.now(), body: { repos } }
+    send(200, CACHE, kept.body)
   } catch (err) {
     console.error(err)
     send(502, 'no-store', { error: 'GitHub is not reachable right now' })
