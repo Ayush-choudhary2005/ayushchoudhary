@@ -79,7 +79,7 @@ export const projects = [
     code: gh('collab_work'),
   },
   {
-    id: 'rfm-segmentation', name: 'Customer Segmentation in SQL', short: 'Finds the valuable customers slipping away',
+    id: 'rfm-segmentation', name: 'Customer Segmentation', short: 'Finds the valuable customers slipping away',
     art: 'pots', wall: 'verdigris',
     about: 'A PostgreSQL project that repairs a malformed retail dataset, then groups customers by how recently, how often and how much they buy.',
     points: [
