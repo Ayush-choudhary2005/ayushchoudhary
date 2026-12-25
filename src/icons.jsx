@@ -2,7 +2,9 @@
 const I = {
   about: <><path className="w" d="M9 5h22l8 8v30H9z" /><path className="a" d="M31 5v8h8z" /><path d="M15 21h18M15 28h18M15 35h11" /></>,
   resume: <><path className="a" d="M4 14h40v27H4z" /><path className="w" d="M4 14h40v13H4z" /><path d="M17 14V7h14v7M20 24h8v7h-8z" className="w" /></>,
-  github: <><path className="w" d="M24 6v36" /><path d="M12 14v20M12 24c0 6 24 2 24-7" /><circle className="a" cx="12" cy="10" r="5" /><circle className="w" cx="12" cy="38" r="5" /><circle className="a" cx="36" cy="13" r="5" /></>,
+  projects: <><path className="a" d="M4 10h15l5 6h20v25H4z" /><path className="w" d="M4 21h40v20H4z" /></>,
+  readmes: <><path className="w" d="M9 4h22l8 8v32H9z" /><path className="a" d="M31 4v8h8z" /><path d="M16 33V21l5 6 5-6v12M33 21v12M30 30l3 3 3-3" /></>,
+  'task-scheduler': <><circle className="w" cx="24" cy="24" r="19" /><path className="a" d="M24 24V5a19 19 0 0 1 19 19z" /><path d="M24 12v12l8 6" /></>,
   contact: <><path className="w" d="M4 10h40v29H4z" /><path className="a" d="M4 10l20 17 20-17z" /></>,
   terminal: <><path className="k" d="M4 7h40v34H4z" /><path className="l" d="M12 17l8 7-8 7M24 32h12" /></>,
   'api-security': <><path className="w" d="M24 4l17 6v13c0 11-8 17-17 21C15 40 7 34 7 23V10z" /><path className="a" d="M24 4v40C15 40 7 34 7 23V10z" /><path d="M16 23l6 6 11-12" /></>,

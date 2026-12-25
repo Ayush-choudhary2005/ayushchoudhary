@@ -1,52 +1,84 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-/* API security: harmless, in-browser simulation of the detect-and-block flow */
-const ATTACKS = {
-  normal: ['Normal request', 'GET /orders?page=2'],
-  sql: ['SQL injection', "GET /users?id=1' OR '1'='1", 'Injection pattern in query'],
-  tenant: ["Read another tenant's data", 'GET /projects/207/keys', 'Project belongs to another tenant'],
-  brute: ['Guess passwords', 'POST /login (11th try)', 'Too many failed logins'],
+/* API security: an in-browser simulation using the platform's real thresholds */
+const RULES = [
+  { key: 'logins', label: 'Failed logins', limit: 5, name: 'Password guessing', stage: 'Credential access' },
+  { key: 'paths', label: 'Different paths', limit: 15, name: 'Endpoint scan', stage: 'Reconnaissance' },
+  { key: 'burst', label: 'Burst of requests', limit: 30, name: 'Request burst', stage: 'Impact' },
+]
+const MAX = 50
+const MOVES = {
+  normal: { label: 'Browse normally', add: { total: 1 }, req: 'GET /products' },
+  brute: { label: 'Guess passwords', add: { total: 3, logins: 3 }, req: 'POST /login, 3 times' },
+  scan: { label: 'Scan for pages', add: { total: 8, paths: 8 }, req: 'GET /admin, /backup, /.env and 5 more' },
+  flood: { label: 'Flood the server', add: { total: 20, burst: 20 }, req: 'GET /products, 20 times' },
 }
-const STRIKES = 3
+const CLEAN = { total: 0, logins: 0, paths: 0, burst: 0, log: [] }
+function step(s, kind) {
+  const m = MOVES[kind], id = s.log.length
+  if (s.total > MAX) return { ...s, log: [{ id, req: m.req, code: 429, text: 'Refused' }, ...s.log] }
+  const n = { ...s }
+  for (const [k, v] of Object.entries(m.add)) n[k] += v
+  const hit = RULES.find((r) => n[r.key] > r.limit && s[r.key] <= r.limit)
+  const out = n.total > MAX
+  const text = out ? 'Address blocked' : hit ? `Alert: ${hit.name}` : 'Allowed'
+  return { ...n, log: [{ id, req: m.req, code: out ? 429 : kind === 'brute' ? 401 : kind === 'scan' ? 404 : 200, bad: out || !!hit, text }, ...s.log] }
+}
 function Security() {
-  const [log, setLog] = useState([])
-  const strikes = log.filter((r) => r.why).length
-  const blocked = strikes >= STRIKES
-  const send = (kind) => setLog((l) => {
-    const [, path, why] = ATTACKS[kind]
-    const out = l.filter((r) => r.why).length >= STRIKES
-    return [{ id: l.length, path, why: out ? null : why, code: out ? 403 : why ? (kind === 'brute' ? 429 : 403) : 200, text: out ? 'Address is blocked' : why ?? 'Looks normal' }, ...l]
-  })
+  const [s, setS] = useState(CLEAN)
+  const blocked = s.total > MAX
+  const chain = RULES.filter((r) => s[r.key] > r.limit)
   return (
     <div className="toy">
-      <h3>Try to break in</h3>
-      <div className="row">{Object.entries(ATTACKS).map(([k, [label]]) => <button className="btn" key={k} onClick={() => send(k)}>{label}</button>)}</div>
+      <h3>Attack it yourself</h3>
+      <div className="row">{Object.entries(MOVES).map(([k, m]) => <button className="btn" key={k} onClick={() => setS((c) => step(c, k))}>{m.label}</button>)}</div>
+      <dl className="meters">
+        {[...RULES, { key: 'total', label: 'All requests', limit: MAX }].map((r) => (
+          <div key={r.key} className={s[r.key] > r.limit ? 'over' : ''}><dt>{r.label}</dt><dd><i><u style={{ width: `${Math.min(100, (s[r.key] / r.limit) * 100)}%` }} /></i><b>{s[r.key]} / {r.limit}</b></dd></div>
+        ))}
+      </dl>
       <p className={`status ${blocked ? 'bad' : ''}`} role="status">
-        {blocked ? 'You are blocked. Even normal requests are refused now.' : `Attacks caught: ${strikes}. Your address is blocked at ${STRIKES}.`}
-        {log.length > 0 && <button className="link" onClick={() => setLog([])}>Start over</button>}
+        {blocked ? 'Blocked for five minutes. Even normal browsing is refused now.' : chain.length ? `Caught: ${chain.map((r) => `${r.name} (${r.stage.toLowerCase()})`).join(', ')}.` : 'No alerts yet. Pass a limit to set one off.'}
+        {s.log.length > 0 && <button className="link" onClick={() => setS(CLEAN)}>Start over</button>}
       </p>
       <ol className="log">
-        {log.length === 0 && <li className="empty">No requests yet. Send one.</li>}
-        {log.slice(0, 5).map((r) => <li key={r.id} className={r.code === 200 ? '' : 'bad'}><b>{r.code}</b><code>{r.path}</code><span>{r.text}</span></li>)}
+        {s.log.length === 0 && <li className="empty">Your requests will show up here.</li>}
+        {s.log.slice(0, 4).map((r) => <li key={r.id} className={r.bad || r.text === 'Refused' ? 'bad' : ''}><b>{r.code}</b><code>{r.req}</code><span>{r.text}</span></li>)}
       </ol>
-      <p className="hint">A simulation inside this page. Nothing is sent anywhere.</p>
+      <p className="hint">A simulation with the platform's real limits, treating every click as the same minute. Nothing is sent anywhere.</p>
     </div>
   )
 }
 
-/* Info Social: a feed that ends */
-function Feed({ project }) {
-  const [i, setI] = useState(0)
-  const cards = project.points
-  const end = i === cards.length
+/* Info Social: send made-up stories through the publishing checks */
+const STORIES = [
+  { t: 'A comet is visible this week', src: true },
+  { t: 'You won\'t believe this one trick', src: false },
+  { t: 'A new bridge opens in the city', src: true },
+  { t: 'A comet is visible this week', src: true, seen: true },
+  { t: 'A lost letter turns up after a century', src: true },
+]
+function Pipeline() {
+  const [n, setN] = useState(0)
+  const done = STORIES.slice(0, n), next = STORIES[n]
+  const feed = done.filter((s) => s.src && !s.seen)
+  const last = done.at(-1)
   return (
     <div className="toy">
-      <h3>A feed with an end</h3>
-      <div className="feed-card" aria-live="polite">
-        <p>{end ? "That's everything. Go and do something else." : cards[i]}</p>
-        <span>{end ? 'No more posts' : `Post ${i + 1} of ${cards.length}`}</span>
+      <h3>Run the morning script</h3>
+      <div className="split">
+        <div className="incoming">
+          <h4>Incoming story</h4>
+          {next ? <div className="feed-card"><p>{next.t}</p><span>{next.src ? 'Has a source link' : 'No source link'}</span></div> : <div className="feed-card"><p>That was the last one.</p><span>The next run is tomorrow</span></div>}
+          <button className="btn main" onClick={() => setN(next ? n + 1 : 0)}>{next ? 'Check this story' : 'Run it again'}</button>
+        </div>
+        <div>
+          <h4>Your feed</h4>
+          <ul className="mini-feed">{feed.map((s) => <li key={s.t}>{s.t}</li>)}{!next && <li className="end">You're caught up. Go and do something else.</li>}{next && feed.length === 0 && <li className="end">Nothing published yet.</li>}</ul>
+        </div>
       </div>
-      <button className="btn" onClick={() => setI(end ? 0 : i + 1)}>{end ? 'Read again' : 'Show the next one'}</button>
+      <p className="status" role="status">{!last ? 'Five stories are waiting.' : !last.src ? 'Thrown away: no source link.' : last.seen ? 'Skipped: already published.' : 'Published, with a link to its source.'}</p>
+      <p className="hint">These stories are made up. The checks work like the real ones.</p>
     </div>
   )
 }
@@ -189,6 +221,6 @@ function Segments() {
 }
 
 export const toys = {
-  'api-security': Security, 'info-social': Feed, 'bond-engine': Bond,
+  'api-security': Security, 'info-social': Pipeline, 'bond-engine': Bond,
   'document-summary': Summary, collabflow: Kanban, 'rfm-segmentation': Segments,
 }

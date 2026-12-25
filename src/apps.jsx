@@ -1,10 +1,26 @@
-import { useEffect, useRef, useState } from 'react'
-import { honours, jobs, links, projects, skills } from './data.js'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { honours, jobs, links, projects, repoOf, skills } from './data.js'
+import { Icon } from './icons.jsx'
 import { toys } from './toys.jsx'
+
+const Markdown = lazy(() => import('./Markdown.jsx'))
 
 const Out = ({ href, children, ...p }) => <a href={href} target="_blank" rel="noreferrer" {...p}>{children}</a>
 
-function Project({ project: p }) {
+function Detail({ d, open }) {
+  return (
+    <section>
+      <h3>{d.title}</h3>
+      {d.text && <p>{d.text}</p>}
+      {d.open && <button className="btn" onClick={() => open(d.open)}>Open {projects.find((p) => p.id === d.open).name}</button>}
+      {d.steps && <ol className="steps">{d.steps.map(([t, x]) => <li key={t}><b>{t}</b><span>{x}</span></li>)}</ol>}
+      {d.points && <ul className="points">{d.points.map((x) => <li key={x}>{x}</li>)}</ul>}
+      {d.table && <table><thead><tr>{d.table[0].map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{d.table.slice(1).map((r) => <tr key={r[0]}>{r.map((c) => <td key={c}>{c}</td>)}</tr>)}</tbody></table>}
+    </section>
+  )
+}
+
+function Project({ project: p, open }) {
   const Toy = toys[p.id]
   return (
     <>
@@ -12,12 +28,14 @@ function Project({ project: p }) {
       <div className="row">
         {p.demo && <Out className="btn main" href={p.demo}>Open the live demo</Out>}
         <Out className={`btn ${p.demo ? '' : 'main'}`} href={p.code}>Read the code</Out>
+        <button className="btn" onClick={() => open('readmes', p.id)}>README</button>
       </div>
       {p.demoNote && <p className="hint">{p.demoNote}</p>}
-      <Toy project={p} />
-      <h3>How it works</h3>
-      <ul className="points">{p.points.map((x) => <li key={x}>{x}</li>)}</ul>
-      <dl className="figures">{p.figures.map(([n, l]) => <div key={l}><dt>{l}</dt><dd>{n}</dd></div>)}</dl>
+      {Toy && <Toy project={p} />}
+      {p.figures.length > 0 && <dl className="figures">{p.figures.map(([n, l]) => <div key={l}><dt>{l}</dt><dd>{n}</dd></div>)}</dl>}
+      {p.shot && <Out className="shot" href={p.demo}><img src={p.shot.src} alt={p.shot.alt} width="1200" height="750" loading="lazy" /></Out>}
+      {p.points && <Detail d={{ title: 'How it works', points: p.points }} />}
+      {p.details?.map((d) => <Detail key={d.title} d={d} open={open} />)}
       <p><b>Built with</b> {p.stack.join(', ')}</p>
     </>
   )
@@ -28,7 +46,7 @@ function About({ open }) {
     <>
       <p className="lead">Hi, I'm Ayush. I build full-stack web apps, and the security that protects them.</p>
       <p>I'm from Sikar, Rajasthan, and I'm studying computer science at VIT-AP University, graduating in 2027.</p>
-      <p>This is my desktop. Every project here is an app you can play with.</p>
+      <p>This is my desktop. The two projects I'm proudest of are API Security and Info Social. The rest are in the All projects folder.</p>
       <div className="row">
         <button className="btn main" onClick={() => open('api-security')}>Try to hack something</button>
         <button className="btn" onClick={() => open('resume')}>Just show the resume</button>
@@ -68,26 +86,69 @@ function ago(iso) {
   const [unit, size] = units.find(([, n]) => s >= n) ?? units.at(-1)
   return rtf.format(-Math.floor(s / size), unit)
 }
-function GitHub() {
-  const [state, setState] = useState({ status: 'loading' })
+function AllProjects({ open }) {
+  const [live, setLive] = useState({ status: 'loading', repos: [] })
   useEffect(() => {
     const stop = new AbortController()
     fetch('/api/github', { signal: stop.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`Status ${r.status}`))))
-      .then(({ repos }) => setState({ status: 'ready', repos }))
-      .catch((e) => e.name !== 'AbortError' && setState({ status: 'error' }))
+      .then(({ repos }) => setLive({ status: 'ready', repos }))
+      .catch((e) => e.name !== 'AbortError' && setLive({ status: 'error', repos: [] }))
     return () => stop.abort()
   }, [])
+  const known = new Set(projects.map(repoOf))
+  // Repositories pushed after this site was written still show up, straight from GitHub.
+  const extra = live.repos.filter((r) => !known.has(r.name) && r.name !== 'ayushchoudhary')
+  const last = (name) => { const r = live.repos.find((x) => x.name === name); return r && <small>Last pushed {ago(r.pushedAt)}{r.commit && `: ${r.commit.message}`}</small> }
   return (
     <>
-      <p className="lead">What I pushed most recently, straight from GitHub.</p>
-      {state.status === 'loading' && <p role="status">Fetching my repositories...</p>}
-      {state.status === 'error' && <p role="status">GitHub can't be reached right now. Try again later, or see my profile there.</p>}
-      {state.status === 'ready' && <ul className="repos">{state.repos.map((r) => (
-        <li key={r.name}><Out href={r.url}>{r.name}</Out><span>{r.commit?.message}</span><small>{[r.language, `pushed ${ago(r.pushedAt)}`].filter(Boolean).join(' · ')}</small></li>
-      ))}</ul>}
+      <ul className="files">
+        {projects.map((p) => (
+          <li key={p.id}>
+            <Icon name={p.id} />
+            <div><button className="link" onClick={() => open(p.id)}>{p.name}</button><p>{p.short}. {p.stack.slice(0, 4).join(', ')}.</p>{last(repoOf(p))}</div>
+            <div className="row"><button className="btn" onClick={() => open('readmes', p.id)} aria-label={`README for ${p.name}`}>README</button><Out className="btn" href={p.code} aria-label={`Code for ${p.name}`}>Code</Out></div>
+          </li>
+        ))}
+        {extra.map((r) => <li key={r.name}><Icon name="projects" /><div><Out href={r.url}>{r.name}</Out><p>{r.language}</p>{last(r.name)}</div></li>)}
+      </ul>
+      <p className="hint" role="status">{{ loading: 'Checking GitHub for the latest pushes...', ready: 'Last pushes come live from GitHub.', error: "GitHub can't be reached right now, so the latest pushes are missing." }[live.status]}</p>
       <Out className="btn" href={links.github}>Open my GitHub profile</Out>
     </>
+  )
+}
+
+function Readmes({ arg }) {
+  const [id, setId] = useState(arg?.value ?? projects[0].id)
+  const [files, setFiles] = useState({})
+  const pane = useRef(null)
+  useEffect(() => { if (arg) setId(arg.value) }, [arg])
+  const repo = repoOf(projects.find((p) => p.id === id))
+  const file = files[repo]
+  useEffect(() => {
+    pane.current.scrollTop = 0
+    if (typeof file === 'string') return
+    const stop = new AbortController()
+    fetch(`/api/readme?repo=${repo}`, { signal: stop.signal })
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`Status ${r.status}`))))
+      .then((text) => setFiles((f) => ({ ...f, [repo]: text })))
+      .catch((e) => e.name !== 'AbortError' && setFiles((f) => ({ ...f, [repo]: null })))
+    return () => stop.abort()
+    // Refetch only when the chosen file changes.
+  }, [repo]) // eslint-disable-line react-hooks/exhaustive-deps
+  const wait = <p role="status">Opening the file...</p>
+  return (
+    <div className="reader">
+      <nav aria-label="README files">{projects.map((p) => (
+        <button key={p.id} aria-current={p.id === id ? 'true' : undefined} onClick={() => setId(p.id)}><Icon name="readmes" /><span>{p.label ?? p.name}.md</span></button>
+      ))}</nav>
+      <div className="paper" ref={pane} tabIndex="0" role="region" aria-label={`${repo} README`}>
+        <p className="where"><span>{repo}/README.md</span><Out href={`${links.github}/${repo}#readme`}>View on GitHub</Out></p>
+        {file === undefined && wait}
+        {file === null && <p role="status">This file couldn't be loaded. You can still read it on GitHub.</p>}
+        {typeof file === 'string' && <Suspense fallback={wait}><Markdown key={repo} text={file} repo={repo} pane={pane} /></Suspense>}
+      </div>
+    </div>
   )
 }
 
@@ -105,7 +166,8 @@ function Contact() {
 }
 
 const HELP = `ls               list the apps
-open <app>       open one, e.g. open bond-engine
+open <app>       open one, e.g. open api-security
+readme <app>     read its README
 whoami           who is this
 skills           what I work with
 contact          how to reach me
@@ -126,6 +188,7 @@ function Terminal({ open, close, setWall, walls }) {
       case '': return ''
       case 'help': return HELP
       case 'ls': return ids.join('\n')
+      case 'readme': { const p = projects.find((x) => x.id === arg); if (!p) return `No README for "${arg}". Try ls.`; open('readmes', arg); return `Opening the ${p.name} README` }
       case 'open': if (!ids.includes(arg)) return `No app called "${arg}". Try ls.`; open(arg); return `Opening ${arg}`
       case 'whoami': return 'Ayush Choudhary, full-stack developer from Sikar, Rajasthan'
       case 'skills': return skills.map(([k, l]) => `${k}: ${l.join(', ')}`).join('\n')
@@ -164,10 +227,11 @@ function Terminal({ open, close, setWall, walls }) {
 }
 
 export const apps = [
-  { id: 'about', name: 'About me', w: 510, h: 344, View: About },
+  { id: 'about', name: 'About me', w: 510, h: 370, View: About },
   { id: 'resume', name: 'Resume', w: 660, h: 580, View: Resume },
-  ...projects.map((p) => ({ id: p.id, name: p.name, label: p.label, w: 680, h: 600, View: () => <Project project={p} /> })),
-  { id: 'github', name: 'GitHub', w: 540, h: 540, View: GitHub },
+  ...projects.map((p) => ({ id: p.id, name: p.name, label: p.label, featured: p.featured, inFolder: !p.featured, w: 680, h: 600, View: ({ open }) => <Project project={p} open={open} /> })),
+  { id: 'projects', name: 'All projects', w: 720, h: 580, View: AllProjects },
+  { id: 'readmes', name: 'README files', w: 860, h: 600, View: Readmes },
   { id: 'terminal', name: 'Terminal', w: 580, h: 380, View: Terminal },
   { id: 'contact', name: 'Contact', w: 500, h: 330, View: Contact },
 ]

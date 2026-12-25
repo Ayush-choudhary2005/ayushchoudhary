@@ -8,19 +8,26 @@ const WALLS = ['orange', 'yellow', 'blue', 'pink']
 const find = (id) => apps.find((a) => a.id === id)
 const fromHash = () => find(location.hash.slice(2))?.id
 
+// The space above the name, right of the icons, holds the two featured projects.
+const wide = () => innerWidth >= 1000
+function spawnFeatured() {
+  const x = 256, gap = 20, w = Math.floor((innerWidth - x - gap - 28) / 2)
+  const h = Math.max(300, innerHeight - 56 - 24 - Math.min(innerWidth * 0.12, innerHeight * 0.24) - 58)
+  return apps.filter((a) => a.featured).map((a, i) => ({ id: a.id, x: x + i * (w + gap), y: 24, w, h, max: false, min: false })).reverse()
+}
 function spawn(id, n) {
   const a = find(id), W = innerWidth, H = innerHeight - 56
   const w = Math.min(a.w, W - 24), h = Math.min(a.h, H - 24)
-  const at = id === 'about' ? { x: W - w - 28, y: 24 } : { x: Math.round((W - w) / 2 + (n % 5) * 34 - 90), y: Math.round((H - h) / 2 + (n % 5) * 26 - 40) }
+  const at = { x: Math.round((W - w) / 2 + (n % 5) * 34 - 90), y: Math.round((H - h) / 2 + (n % 5) * 26 - 40) }
   return { id, w, h, x: Math.max(12, Math.min(at.x, W - w - 12)), y: Math.max(12, Math.min(at.y, H - h - 12)), max: false, min: false }
 }
 
 // wins is in stacking order: the last one is on top.
-function reducer(wins, { type, id, to }) {
+function reducer(wins, { type, id, to, arg }) {
   const win = wins.find((w) => w.id === id)
   const rest = wins.filter((w) => w.id !== id)
   switch (type) {
-    case 'open': return [...rest, win ? { ...win, min: false } : spawn(id, wins.length)]
+    case 'open': return [...rest, { ...(win ?? spawn(id, wins.length)), min: false, ...(arg && { arg: { value: arg } }) }]
     case 'focus': return win ? [...rest, win] : wins
     case 'close': return rest
     case 'closeAll': return []
@@ -33,7 +40,7 @@ function reducer(wins, { type, id, to }) {
 function boot() {
   const id = fromHash()
   if (id) return [spawn(id, 0)]
-  return innerWidth >= 720 ? [spawn('about', 0)] : []
+  return wide() ? spawnFeatured() : innerWidth >= 720 ? [spawn('api-security', 0)] : []
 }
 
 const clock = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
@@ -48,7 +55,7 @@ export default function App() {
   const [menu, setMenu] = useState(false)
   const [wall, setWall] = useState(() => { try { const w = localStorage.getItem('wall'); return WALLS.includes(w) ? w : WALLS[0] } catch { return WALLS[0] } })
   const bar = useRef(null)
-  const open = useCallback((id) => { setMenu(false); dispatch({ type: 'open', id }) }, [])
+  const open = useCallback((id, arg) => { setMenu(false); dispatch({ type: 'open', id, arg }) }, [])
 
   useEffect(() => {
     document.documentElement.dataset.wall = wall
@@ -82,13 +89,14 @@ export default function App() {
       <main className="desktop">
         <Wallpaper />
         <nav className="icons" aria-label="Apps">
-          {apps.map((a) => <button key={a.id} onClick={() => open(a.id)}><Icon name={a.id} /><span>{a.label ?? a.name}</span></button>)}
+          {apps.filter((a) => a.featured).map((a) => <button className="star" key={a.id} onClick={() => open(a.id)}><Icon name={a.id} /><span>{a.name}</span></button>)}
+          {apps.filter((a) => !a.featured && !a.inFolder).map((a) => <button key={a.id} onClick={() => open(a.id)}><Icon name={a.id} /><span>{a.label ?? a.name}</span></button>)}
         </nav>
         {stable.map((a) => {
           const z = wins.findIndex((w) => w.id === a.id)
           return (
             <Window key={a.id} app={a} win={wins[z]} z={z + 2} active={a.id === top} dispatch={dispatch}>
-              <a.View open={open} close={() => dispatch({ type: 'close', id: a.id })} setWall={setWall} walls={WALLS} />
+              <a.View open={open} arg={wins[z].arg} close={() => dispatch({ type: 'close', id: a.id })} setWall={setWall} walls={WALLS} />
             </Window>
           )
         })}
@@ -97,7 +105,7 @@ export default function App() {
         <button className="start" aria-expanded={menu} onClick={() => setMenu(!menu)}>Menu</button>
         {menu && (
           <div className="menu">
-            {apps.map((a) => <button key={a.id} onClick={() => open(a.id)}><Icon name={a.id} />{a.name}</button>)}
+            {apps.filter((a) => !a.inFolder).map((a) => <button key={a.id} onClick={() => open(a.id)}><Icon name={a.id} />{a.name}</button>)}
             <fieldset><legend>Wallpaper</legend>{WALLS.map((w) => <button key={w} className={`swatch ${w}`} aria-label={w} aria-pressed={w === wall} onClick={() => setWall(w)} />)}</fieldset>
             {wins.length > 0 && <button className="close-all" onClick={() => { dispatch({ type: 'closeAll' }); setMenu(false) }}>Close all windows</button>}
           </div>

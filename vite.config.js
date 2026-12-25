@@ -1,12 +1,17 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import github from './api/github.js'
+import readme from './api/readme.js'
 
-// Runs the Vercel function locally, so `npm run dev` needs no Vercel CLI.
+// Runs the Vercel functions locally, so `npm run dev` needs no Vercel CLI.
+const mount = (s) => {
+  s.middlewares.use('/api/github', github)
+  s.middlewares.use('/api/readme', readme)
+}
 const localApi = {
   name: 'local-api',
-  configureServer: (s) => void s.middlewares.use('/api/github', github),
-  configurePreviewServer: (s) => void s.middlewares.use('/api/github', github),
+  configureServer: mount,
+  configurePreviewServer: mount,
 }
 
 export default defineConfig(({ mode }) => {

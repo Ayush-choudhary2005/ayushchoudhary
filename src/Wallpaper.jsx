@@ -48,8 +48,11 @@ export default function Wallpaper() {
     }
   }, [])
   return (
-    <h1 className="wallpaper" ref={root} aria-label="Ayush Choudhary">
+    <div className="wallpaper">
+      <p>Full-stack developer from Sikar, Rajasthan. Graduating in 2027.</p>
+      <h1 ref={root} aria-label="Ayush Choudhary">
       {LINES.map((l) => <span className="line" key={l} aria-hidden="true">{[...l].map((c, i) => <span key={i}>{c}</span>)}</span>)}
-    </h1>
+      </h1>
+    </div>
   )
 }
