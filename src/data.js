@@ -8,11 +8,10 @@ export const links = {
   resume: null,
 }
 
-// Order matters: the first project is the main gate.
+// Each id needs an icon in icons.jsx and something to play with in toys.jsx. `label` is the short desktop name.
 export const projects = [
   {
-    id: 'api-security', name: 'API Security Platform', short: 'Spots and blocks API attacks as they happen',
-    art: 'shield', wall: 'indigo',
+    id: 'api-security', name: 'API Security Platform', label: 'API Security', short: 'Spots and blocks API attacks as they happen',
     about: 'A multi-tenant platform that watches API traffic, flags unusual behaviour with machine learning and blocks attackers automatically.',
     points: [
       'Server-side authorization never trusts a tenant ID sent by the client. An 11-scenario IDOR attack suite checks it.',
@@ -28,7 +27,6 @@ export const projects = [
   },
   {
     id: 'info-social', name: 'Info Social', short: 'A news feed that lets you stop scrolling',
-    art: 'gramophone', wall: 'madder',
     about: 'Short, sourced posts on science, history and news in the card format of social apps, without autoplay, streaks or infinite scroll.',
     points: [
       'Three GitHub Actions scripts run every day, pull from public sources and rewrite each item in plain language through Groq.',
@@ -40,8 +38,7 @@ export const projects = [
     code: gh('Info_Social'), demo: 'https://infosocial.vercel.app',
   },
   {
-    id: 'bond-engine', name: 'Bond Pricing Engine', short: 'Prices over three million bonds a second',
-    art: 'scales', wall: 'verdigris',
+    id: 'bond-engine', name: 'Bond Pricing Engine', label: 'Bond Engine', short: 'Prices over three million bonds a second',
     about: 'A fixed-income pricing and risk engine built for the Yubi Challenge. One engine is exact, the other is fast, and each keeps the other honest.',
     points: [
       'The reference engine works in 40-digit decimals and never touches a float.',
@@ -53,8 +50,7 @@ export const projects = [
     code: gh('Bond_Pricing_Engine'),
   },
   {
-    id: 'document-summary', name: 'Document Summary Assistant', short: 'Shows which sentences made the summary',
-    art: 'scroll', wall: 'madder',
+    id: 'document-summary', name: 'Document Summary Assistant', label: 'Summariser', short: 'Shows which sentences made the summary',
     about: 'Upload a PDF or a photo of a page and get a summary, with the chosen sentences highlighted in the original text.',
     points: [
       'A stateless Express API validates uploads and handles one file or a batch.',
@@ -67,7 +63,6 @@ export const projects = [
   },
   {
     id: 'collabflow', name: 'CollabFlow', short: 'One login, many separate team workspaces',
-    art: 'car', wall: 'indigo',
     about: 'A project management workspace where one person can belong to several teams, with a different role in each.',
     points: [
       'Workspaces are isolated, and permissions are checked again on every request.',
@@ -79,8 +74,7 @@ export const projects = [
     code: gh('collab_work'),
   },
   {
-    id: 'rfm-segmentation', name: 'Customer Segmentation', short: 'Finds the valuable customers slipping away',
-    art: 'pots', wall: 'verdigris',
+    id: 'rfm-segmentation', name: 'Customer Segmentation', label: 'Segments', short: 'Finds the valuable customers slipping away',
     about: 'A PostgreSQL project that repairs a malformed retail dataset, then groups customers by how recently, how often and how much they buy.',
     points: [
       'Window functions rebuild the customer and region missing from most rows.',
